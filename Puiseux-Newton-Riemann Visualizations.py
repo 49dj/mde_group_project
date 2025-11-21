@@ -5,7 +5,7 @@ Publication-quality figures for the mathematical report on ODE reducibility anal
 
 Author: Generated for Mathematics Report
 Date: 2025-11-13
-Output: /Users/ruihaomei/Study_Work_Award/Study/Mathematics/大三/Differential equation/Group Project/Visualization/
+Output: Saved alongside this script
 """
 
 import numpy as np
@@ -79,7 +79,7 @@ plt.rcParams.update({
 # OUTPUT DIRECTORY SETUP
 # ============================================================================
 
-OUTPUT_DIR = Path("/Users/ruihaomei/Study_Work_Award/Study/Mathematics/大三/Differential equation/Group Project/Visualization")
+OUTPUT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 def save_figure(fig, filename, subfolder=None):
@@ -298,11 +298,11 @@ def create_fig1b_powerline_bundle():
     ]
     
     # Left panel: All three lines with unified hue
-    ax1.plot(n_range, E1, 'o-', linewidth=2.5, markersize=8, 
+    ax1.plot(n_range, E1, 'o-', linewidth=2.5, markersize=8,
              label=r"$E_1(\alpha-2+pn+r)$: $y''$ term", color=colors_lines[0])
-    ax1.plot(n_range, E2, 's-', linewidth=2.5, markersize=8, 
+    ax1.plot(n_range, E2, 's-', linewidth=2.5, markersize=8,
              label=r"$E_2(\beta-1+pn+r)$: $y'$ term", color=colors_lines[1])
-    ax1.plot(n_range, E3, '^-', linewidth=2.5, markersize=8, 
+    ax1.plot(n_range, E3, '^-', linewidth=2.5, markersize=8,
              label=r"$E_3(pn+r)$: $y$ term", color=colors_lines[2])
     
     # ADD BRACES showing n ↦ n ± 1 shift
@@ -316,6 +316,10 @@ def create_fig1b_powerline_bundle():
             fontsize=10, ha='center', color=COLORS['accent1'], fontweight='bold',
             bbox=dict(boxstyle='round,pad=0.3', facecolor='white', alpha=0.9))
     
+    y_values_panel1 = np.concatenate([E1, E2, E3])
+    ax1.set_xlim(n_range.min(), n_range.max())
+    ax1.set_ylim(y_values_panel1.min(), y_values_panel1.max())
+    ax1.margins(x=0, y=0)
     ax1.set_xlabel(r'Index $n$', fontsize=12)
     ax1.set_ylabel(r'Exponent of $x$', fontsize=12)
     ax1.set_title('Affine Power Lines: n-shift enforces alignment', fontsize=13)
@@ -349,6 +353,10 @@ def create_fig1b_powerline_bundle():
                     xytext=(n_val + 0.2, y_pos - 0.3),
                     fontsize=9, color=COLORS['accent2'])
     
+    y_values_panel2 = np.concatenate([E1_zoom, E2_zoom, E3_zoom])
+    ax2.set_xlim(n_zoom.min(), n_zoom.max())
+    ax2.set_ylim(y_values_panel2.min(), y_values_panel2.max())
+    ax2.margins(x=0, y=0)
     ax2.set_xlabel(r'Index $n$', fontsize=12)
     ax2.set_ylabel(r'Exponent of $x$', fontsize=12)
     ax2.set_title('Power Alignment Detail (Mother Problem)', fontsize=13)
