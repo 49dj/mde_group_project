@@ -95,6 +95,14 @@ def save_figure(fig, filename, subfolder=None):
     print(f"✓ Saved: {full_path}")
     return full_path
 
+
+def apply_compact_layout(ax, xpad=0.01, ypad=0.04):
+    """Reduce plot padding so curves start near borders."""
+    ax.margins(x=xpad, y=ypad)
+    ax.tick_params(direction='out', length=4, pad=2)
+    for spine in ax.spines.values():
+        spine.set_linewidth(1)
+
 # ============================================================================
 # FIGURE 1a: SOLVABILITY MAP - (α,β) plane heatmap
 # ============================================================================
@@ -225,11 +233,10 @@ def create_fig1a_solvability_map():
     # Formatting
     ax.set_xlabel(r'$\alpha$ (exponent of $x$ in $y^{\prime\prime}$ term)', fontsize=13)
     ax.set_ylabel(r'$\beta$ (exponent of $x$ in $y^{\prime}$ term)', fontsize=13)
-    ax.set_title(r'Solvability Map: Puiseux Step $p = \gcd_{\mathbb{Q}}\{2-\alpha,\,1-\beta\}$', 
-                 fontsize=15, pad=15, fontweight='bold')
-    ax.legend(loc='upper right', fontsize=11, framealpha=0.95, 
+    ax.legend(loc='upper right', fontsize=11, framealpha=0.95,
              edgecolor=COLORS['primary'], fancybox=True)
     ax.grid(True, alpha=0.25, linestyle=':', color='gray', linewidth=0.5)
+    apply_compact_layout(ax)
     
     # DUAL COLORBAR: Primary for p, secondary for m=1/p
     from mpl_toolkits.axes_grid1 import make_axes_locatable
@@ -296,14 +303,23 @@ def create_fig1b_powerline_bundle():
         colorsys.hls_to_rgb(h, l * 0.8, s),  # E2: medium
         colorsys.hls_to_rgb(h, l * 1.0, s)   # E3: lighter
     ]
+
+    overlap_mask = np.isclose(E1, E2)
     
     # Left panel: All three lines with unified hue
-    ax1.plot(n_range, E1, 'o-', linewidth=2.5, markersize=8, 
-             label=r"$E_1(\alpha-2+pn+r)$: $y''$ term", color=colors_lines[0])
-    ax1.plot(n_range, E2, 's-', linewidth=2.5, markersize=8, 
-             label=r"$E_2(\beta-1+pn+r)$: $y'$ term", color=colors_lines[1])
-    ax1.plot(n_range, E3, '^-', linewidth=2.5, markersize=8, 
-             label=r"$E_3(pn+r)$: $y$ term", color=colors_lines[2])
+    ax1.plot(n_range, E1, 'o-', linewidth=2.5, markersize=8,
+             label=r"$E_1(\alpha-2+pn+r)$: $y''$ term", color=colors_lines[0], zorder=3)
+    ax1.plot(n_range, E2, '^-', linewidth=2.5, markersize=10,
+             label=r"$E_2(\beta-1+pn+r)$: $y'$ term", color=COLORS['accent1'],
+             zorder=4, markerfacecolor='none', markeredgewidth=2.4)
+    ax1.scatter(n_range[overlap_mask], E1[overlap_mask],
+                marker='o', s=75, facecolor=COLORS['secondary'], edgecolor='white',
+                linewidth=1.5, zorder=5, label='Overlap: $E_1 = E_2$')
+    ax1.scatter(n_range[overlap_mask], E1[overlap_mask],
+                marker='v', s=125, facecolor='none', edgecolor=COLORS['accent1'],
+                linewidth=2.2, zorder=6)
+    ax1.plot(n_range, E3, 's-', linewidth=2.5, markersize=8,
+             label=r"$E_3(pn+r)$: $y$ term", color=colors_lines[2], zorder=2)
     
     # ADD BRACES showing n ↦ n ± 1 shift
     for n_val in [1, 2]:
@@ -318,9 +334,9 @@ def create_fig1b_powerline_bundle():
     
     ax1.set_xlabel(r'Index $n$', fontsize=12)
     ax1.set_ylabel(r'Exponent of $x$', fontsize=12)
-    ax1.set_title('Affine Power Lines: n-shift enforces alignment', fontsize=13)
     ax1.legend(fontsize=10, loc='upper left')
     ax1.grid(True, alpha=0.3)
+    apply_compact_layout(ax1)
     
     # Right panel: Zoomed with p as CONTRASTING ACCENT color
     n_zoom = np.arange(0, 5)
@@ -328,12 +344,17 @@ def create_fig1b_powerline_bundle():
     E2_zoom = beta - 1 + p * n_zoom + r
     E3_zoom = p * n_zoom + r
     
-    ax2.plot(n_zoom, E1_zoom, 'o-', linewidth=2.5, markersize=10, 
-             label=r"$E_1$", color=colors_lines[0])
-    ax2.plot(n_zoom, E2_zoom, 's-', linewidth=2.5, markersize=10, 
-             label=r"$E_2$", color=colors_lines[1])
-    ax2.plot(n_zoom, E3_zoom, '^-', linewidth=2.5, markersize=10, 
-             label=r"$E_3$", color=colors_lines[2])
+    ax2.plot(n_zoom, E1_zoom, 'o-', linewidth=2.5, markersize=10,
+             label=r"$E_1$", color=colors_lines[0], zorder=3)
+    ax2.plot(n_zoom, E2_zoom, 'v-', linewidth=2.5, markersize=12,
+             label=r"$E_2$", color=COLORS['accent1'], zorder=4,
+             markerfacecolor='none', markeredgewidth=2.4)
+    ax2.scatter(n_zoom, E1_zoom, marker='o', s=90, facecolor=COLORS['secondary'],
+                edgecolor='white', linewidth=1.4, zorder=5, label='Overlap: $E_1 = E_2$')
+    ax2.scatter(n_zoom, E1_zoom, marker='v', s=150, facecolor='none',
+                edgecolor=COLORS['accent1'], linewidth=2.3, zorder=6)
+    ax2.plot(n_zoom, E3_zoom, 's-', linewidth=2.5, markersize=10,
+             label=r"$E_3$", color=colors_lines[2], zorder=2)
     
     # Highlight p step as contrasting accent
     ax2.annotate('', xy=(1, E3_zoom[1]), xytext=(0, E3_zoom[0]),
@@ -351,11 +372,11 @@ def create_fig1b_powerline_bundle():
     
     ax2.set_xlabel(r'Index $n$', fontsize=12)
     ax2.set_ylabel(r'Exponent of $x$', fontsize=12)
-    ax2.set_title('Power Alignment Detail (Mother Problem)', fontsize=13)
     ax2.legend(fontsize=10)
     ax2.grid(True, alpha=0.3)
+    apply_compact_layout(ax2)
     
-    plt.tight_layout()
+    plt.tight_layout(pad=0.6)
     save_figure(fig, 'fig1b_powerline_bundle.pdf', 'section1')
     save_figure(fig, 'fig1b_powerline_bundle.png', 'section1')
     plt.close()
@@ -372,10 +393,6 @@ def create_figNP1_newton_polygon_general():
     
     fig, axes = plt.subplots(2, 2, figsize=(14, 12))
     # SUPER-CAPTION explaining geometric rule
-    fig.suptitle('Newton Polygon: Lower convex hull = lower envelope of points $(k, e_k)$; '
-                 r'ONLY the steepest (most negative) slope $\sigma$ gives valid Puiseux step $p = 1/|\sigma|$', 
-                 fontsize=13, fontweight='bold', y=0.998, style='italic')
-    
     # Case configurations: (e_values, title, description)
     cases = [
         # Case 1: Single edge (all three collinear)
@@ -490,8 +507,7 @@ def create_figNP1_newton_polygon_general():
         # Formatting (IMPROVED: fixed y-axis ticks, cleaner grid)
         ax.set_xlabel(r'Derivative order $k$', fontsize=11)
         ax.set_ylabel(r'Power offset $e_k$', fontsize=11)
-        ax.set_title(case['title'], fontsize=12, fontweight='bold', pad=10)
-        ax.text(0.5, 0.03, case['desc'], transform=ax.transAxes, 
+        ax.text(0.5, 0.03, case['desc'], transform=ax.transAxes,
                fontsize=9.5, ha='center', style='italic',
                bbox=dict(boxstyle='round,pad=0.4', facecolor=COLORS['highlight'], alpha=0.8))
         ax.grid(True, alpha=0.2, linestyle=':', linewidth=0.5)  # Ultra-light grid
@@ -510,6 +526,8 @@ def create_figNP1_newton_polygon_general():
         # Add legend if applicable
         if idx == 1:  # Case II has main/secondary distinction
             ax.legend(fontsize=8, loc='upper left', framealpha=0.9)
+
+        apply_compact_layout(ax)
     
     plt.tight_layout()
     save_figure(fig, 'figNP1_newton_polygon_general.pdf', 'section3')
@@ -611,12 +629,11 @@ def create_figNP2_newton_polygon_mother():
     
     ax.set_xlabel(r'Derivative order $k$', fontsize=13)
     ax.set_ylabel(r'Power offset $e_k$', fontsize=13)
-    ax.set_title(r'Newton Polygon for $9x^{4/3}y^{\prime\prime} + 6x^{1/3}y^{\prime} + y = 0$', 
-                 fontsize=14, pad=15, fontweight='bold')
     ax.legend(fontsize=10, loc='upper left', framealpha=0.9)
     ax.grid(True, alpha=0.3, linestyle=':')
     ax.set_xlim(-0.3, 2.4)
     ax.set_ylim(-0.15, 0.95)
+    apply_compact_layout(ax)
     
     save_figure(fig, 'figNP2_newton_polygon_mother.pdf', 'section3')
     save_figure(fig, 'figNP2_newton_polygon_mother.png', 'section3')
@@ -656,10 +673,10 @@ def create_fig_riemann_lift():
     
     ax1.set_xlabel(r'$\mathrm{Re}(x)$', fontsize=12)
     ax1.set_ylabel(r'$\mathrm{Im}(x)$', fontsize=12)
-    ax1.set_title(r'Multi-valued function $y(x)$ in $x$-plane', fontsize=13)
     ax1.legend(fontsize=10, loc='upper left', framealpha=0.95)
     ax1.grid(True, alpha=0.3)
     ax1.set_aspect('equal')
+    apply_compact_layout(ax1)
     
     # Add covering map annotation π: ℛ → ℂ_x
     ax1.text(0.5, 0.97, r'$\pi: \mathcal{R} \to \mathbb{C}_x$ (covering map)', 
@@ -682,10 +699,10 @@ def create_fig_riemann_lift():
     
     ax2.set_xlabel(r'$\mathrm{Re}(w)$', fontsize=12)
     ax2.set_ylabel(r'$\mathrm{Im}(w)$', fontsize=12)
-    ax2.set_title(r'Single-valued after $w = x^{1/m}$ substitution ($\mathcal{R}$ becomes simply-connected)', fontsize=13)
     ax2.legend(fontsize=10, loc='upper left')
     ax2.grid(True, alpha=0.3)
     ax2.set_aspect('equal')
+    apply_compact_layout(ax2)
     
     # Add central annotation
     fig.text(0.5, 0.02, r'Lifting: $x = w^m$ unwraps multi-valuedness', 
@@ -755,7 +772,6 @@ def create_fig_threeleaf_structure():
     ax.set_xlabel(r'$\mathrm{Re}(x)$', fontsize=11)
     ax.set_ylabel(r'$\mathrm{Im}(x)$', fontsize=11)
     ax.set_zlabel('Sheet index', fontsize=11)
-    ax.set_title('Three-Sheeted Riemann Surface for $x^{1/3}$ (3D Ribbon View)', fontsize=14, pad=20, fontweight='bold')
     
     # Manual legend
     legend_elements = [
@@ -809,10 +825,10 @@ def create_fig_threeleaf_structure():
     ax2.set_ylim(-2.3, 2.3)
     ax2.set_aspect('equal')
     ax2.axis('off')
-    ax2.set_title(r'2D Sheet-Index Map (Top-Down View)', fontsize=14, fontweight='bold', pad=15)
-    ax2.text(0.5, 0.03, r'Each sheet covers a $120^\circ$ sector in $\mathrm{arg}(x)$', 
+    ax2.text(0.5, 0.03, r'Each sheet covers a $120^\circ$ sector in $\mathrm{arg}(x)$',
             transform=ax2.transAxes, fontsize=11, ha='center', style='italic',
             bbox=dict(boxstyle='round,pad=0.4', facecolor=COLORS['highlight'], alpha=0.9))
+    apply_compact_layout(ax2)
     
     plt.tight_layout()
     
@@ -883,19 +899,16 @@ def create_fig_monodromy_path():
         
         ax.set_xlabel(r'$\mathrm{Re}(x)$', fontsize=11)
         ax.set_ylabel(r'$\mathrm{Im}(x)$', fontsize=11)
-        ax.set_title(title, fontsize=12, pad=10)
         ax.legend(fontsize=9, loc='upper right')
         ax.grid(True, alpha=0.3)
         ax.set_aspect('equal')
         ax.set_xlim(-1.5, 1.5)
         ax.set_ylim(-1.8, 1.5)
-    
-    plt.suptitle('Monodromy: Cyclic Sheet Transitions Around Branch Point', 
-                fontsize=14, fontweight='bold', y=1.02)
-    
+        apply_compact_layout(ax)
+
     # Add global deck map explanation
-    fig.text(0.5, 0.01, r'Deck map: After one loop $\gamma$, sheet permutation given by $g(w) = e^{2\pi i/m} w$ (rotation by $2\pi/m$)', 
-            fontsize=11, ha='center', style='italic', 
+    fig.text(0.5, 0.01, r'Deck map: After one loop $\gamma$, sheet permutation given by $g(w) = e^{2\pi i/m} w$ (rotation by $2\pi/m$)',
+            fontsize=11, ha='center', style='italic',
             bbox=dict(boxstyle='round,pad=0.5', facecolor=COLORS['highlight'], alpha=0.95))
     
     plt.tight_layout(rect=[0, 0.04, 1, 0.98])
